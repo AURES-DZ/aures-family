@@ -51,8 +51,12 @@ for md in md_files:
         path_part = unquote(target.split("#", 1)[0].split("?", 1)[0])
         if not path_part:
             continue
-        if not (md.parent / path_part).exists():
-            errors.append(f"broken link in {md.relative_to(root)}: {target}")
+        resolved = (md.parent / path_part).resolve()
+        if not resolved.is_relative_to(root):
+            errors.append(f"link escapes repo root in {md.relative_to(root)}: {target} -> {resolved}")
+            continue
+        if not resolved.exists():
+            errors.append(f"broken link in {md.relative_to(root)}: {target} -> {resolved}")
 
 summary = ["# AURES-FAMILY docs gate", f"- required files: {len(required)}", f"- backlog items: {total}"]
 if errors:
