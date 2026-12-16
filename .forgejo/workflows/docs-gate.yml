@@ -8,12 +8,56 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   docs:
     name: Docs Gate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0 (pinned SHA, F7-1)
+      - name: Secret scan (F7-3)
+        shell: bash
+        run: |
+          set -o pipefail
+          # set +e: preserve $rc and write the summary (same pattern as Docs Gate below).
+          set +e
+          python3 - <<'PY' 2>&1 | tee secret-scan.log
+          import re, subprocess, pathlib, sys
+          EXCLUDE = {".github/workflows/ci.yml", ".forgejo/workflows/docs-gate.yml"}
+          PATTERNS = {
+              "ghp_token": r"ghp_[A-Za-z0-9]{20,}",
+              "github_pat_token": r"github_pat_[A-Za-z0-9_]{20,}",
+              "aws_access_key": r"AKIA[0-9A-Z]{16}",
+              "private_key_header": r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+              "secret_assignment": r"(?i)(password|passwd|secret|api[_-]?key|access[_-]?token)\s*[:=]\s*['\"][^'\"]{8,}['\"]",
+          }
+          total = 0
+          for path in subprocess.check_output(["git", "ls-files"], text=True).splitlines():
+              if path in EXCLUDE:
+                  continue
+              p = pathlib.Path(path)
+              if not p.is_file():
+                  continue
+              data = p.read_bytes()
+              if b"\x00" in data:
+                  continue
+              text = data.decode("utf-8", "ignore")
+              for name, pat in PATTERNS.items():
+                  count = len(re.findall(pat, text))
+                  if count:
+                      print(f"MATCH {path} {name} count={count}")
+                  total += count
+          print(f"secret-scan total matches (workflow files excluded): {total}")
+          sys.exit(1 if total else 0)
+          PY
+          rc=${PIPESTATUS[0]}
+          {
+            echo "## Secret Scan (exit $rc)"
+            cat secret-scan.log
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
       - name: Validate product docs and backlog counts
         shell: bash
         run: |
