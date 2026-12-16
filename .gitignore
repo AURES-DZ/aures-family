@@ -6,3 +6,7 @@ local.properties
 *.aab
 .DS_Store
 __pycache__/
+.setting/
+logs/
+*.log
+docs-gate.log
