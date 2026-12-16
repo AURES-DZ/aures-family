@@ -15,9 +15,9 @@
 
 | الملف | git blob SHA-1 | الحجم (بايت) |
 |---|---|---|
-| `.forgejo/workflows/docs-gate.yml` | `621b4a5166b9af65a0592bf526202550664b2f38` | 976 |
-| `.github/workflows/ci.yml` | `ffd3a781d112c08e2b3f861d3786539e87811320` | 706 |
-| `.gitignore` | `73d45b3683e9743106e3065b832d514cf8c07d0f` | 76 |
+| `.forgejo/workflows/docs-gate.yml` | `13ea21ae62304a344371d8c035f78cff63bc9eab` | 2825 |
+| `.github/workflows/ci.yml` | `f89112cc8c91beaf8d9833280d8edb6a472a06d8` | 2524 |
+| `.gitignore` | `fb1aa17f351e61763f30ad3bc7fd4b4d162b54c9` | 112 |
 | `AGENTS.md` | `ab46815b3d54cdeffd4c92cadb2c216fcb79576c` | 2549 |
 | `README.md` | `b720463a3b22c02786e97b157a312803d8bfd5e5` | 6911 |
 | `docs/ARCHITECTURE.md` | `7f60df9ec083f00a9a655e0fe913ef9f6625e834` | 8406 |
@@ -47,7 +47,7 @@
 | `docs/RESEARCH_BLUEPRINT_SMART_TROUBLESHOOTER.md` | `8b5bf28d1e1cf57277a669b4159d41cb5447c667` | 8267 |
 | `docs/RESEARCH_EXECUTION_INPUTS.md` | `35e5937613dc5865e29afdcc0b3e2d4fca84b28b` | 18531 |
 | `docs/RESEARCH_FAMILY_SHIELD_INTEGRATION.md` | `2c52882841ed53f80a610deddcef073c36a2e731` | 15935 |
-| `docs/RESEARCH_FRONT7_SECURITY_CYCLE1.md` | `5e4d6f147e7b88901c7a30b0023d806d70246310` | 5986 |
+| `docs/RESEARCH_FRONT7_SECURITY_CYCLE1.md` | `9a67aa952ccf6f1774cf299e9a4c713bbd301645` | 7419 |
 | `docs/RESEARCH_PAIR_CYCLE_ANALYSIS.md` | `9c70c9644169a88db3508e391e3a9f2748dd02fa` | 7534 |
 | `docs/RESEARCH_PHASE0.md` | `b9b6c6daad05afb2f497ae547a8d7fc3ab62b38b` | 25804 |
 | `docs/RESEARCH_PHASE05_COMPLETION.md` | `6aa8ddf211c49fb1967fd98d7f17c952ebb8bc05` | 18439 |
@@ -55,6 +55,6 @@
 | `docs/REVIEW_GAPS.md` | `b341c6577cefdda13864b31ad4434dfe4e0d4ba9` | 2336 |
 | `docs/ROADMAP.md` | `568978ae7559417ceec2861f8e2344972fe0a748` | 15606 |
 | `docs/STRUCTURE.md` | `86c10d44462b0169bb4146d2f8b1aec299ab75fd` | 15144 |
-| `tools/check_docs.py` | `458bb432adf92e9e58b83beab3156402a6cc6072` | 3044 |
+| `tools/check_docs.py` | `0276ecb72442b0d06b4a9e770b1d84078affddad` | 3266 |
 
 التراجع يكون بالوسم السابق (`v0.5.0`) عند أي انحراف. لا ثنائيات في هذا الإصدار.
