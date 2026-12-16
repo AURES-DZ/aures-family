@@ -5,7 +5,6 @@
 
 ## سطر الدليل
 
-- الأساس المحلي: HEAD ‏`0adaccd` + تعديلات الدفعة (README + وثيقتا بحث)
 - بوابة الوثائق المحلية: `check_docs PASSED` (7 ملفات مطلوبة، 108 بنود)
 - CI السحابي على الإصدار السابق: run ‏`49654930243` ‏completed/success (5/5 خطوات)
 - الإصدار الموثق: ‏[`v0.5.0`](https://github.com/mecheri-abdellatif-dz/aures-family-dev/releases/tag/v0.5.0)
