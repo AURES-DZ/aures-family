@@ -7,7 +7,7 @@
 
 - بوابة الوثائق المحلية: `check_docs PASSED` (7 ملفات مطلوبة، 108 بنود)
 - CI السحابي الأحدث: run ‏`49746171467` ‏completed/success على ‏`55fa8669` (خطوات: ‏checkout@11d5960a + ‏Secret scan + ‏Validate)، وقبله ‏`49743203199` على ‏`0b6576f9`
-- الإصدار الموثق الحالي: ‏`v0.6.0` (هذه الدفعة الدورية: وثائق فقط، ملاحظات نشر بلا ثنائيات؛ السابق ‏[`v0.5.0`](https://github.com/mecheri-abdellatif-dz/aures-family-dev/releases/tag/v0.5.0))
+- الإصدار الموثق الحالي: ‏`v0.6.0` (هذه الدفعة الدورية: وثائق فقط، ملاحظات نشر بلا ثنائيات؛ السابق ‏[`v0.5.0`](https://github.com/AURES-DZ/aures-family-dev/releases/tag/v0.5.0))
 - مصالحة الشجرتين: شجرة GitHub عند ‏`55fa8669` = شجرة المحلي ‏`bfad592` محتوىً (43 blob، صفر فروق بالاتجاهين بجرد القيادة وبحكم بحث بالسلسلة؛ اختلاف ‏SHA الكوميت وحده بسبب كوميتات API)
 - رأس Forgejo المحلي المقابل: ‏`c8430fa2aa47484b73d4f90a02a1fd9c4cd98ee5`؛ مزامنته إلى ‏`bfad592` معلقة ببطاقة توكن MCP بيد المستخدم (**NOT VERIFIED** للمزامنة)
 - بند C3: ‏Secret Scanning وحماية الدفع على المستودع العام **معطّلان** (`disabled`) — قرار التفعيل ببطاقة مستخدم، لم يُقلب أي إعداد
@@ -50,8 +50,11 @@
 | `docs/RESEARCH_BLUEPRINT_SMART_TROUBLESHOOTER.md` | `8b5bf28d1e1cf57277a669b4159d41cb5447c667` | 8267 |
 | `docs/RESEARCH_EXECUTION_INPUTS.md` | `35e5937613dc5865e29afdcc0b3e2d4fca84b28b` | 18531 |
 | `docs/RESEARCH_FAMILY_SHIELD_INTEGRATION.md` | `2c52882841ed53f80a610deddcef073c36a2e731` | 15935 |
+| `docs/RESEARCH_FRONT6_CHECKOUT_EVAL.md` | `42ad877262ed8676d010b1a8854761dc0eca42ec` | 4133 |
 | `docs/RESEARCH_FRONT6_TECH_SCAN_CYCLE1.md` | `28741718e3b381d0547dbda9a28e22fe1449765d` | 5722 |
+| `docs/RESEARCH_FRONT7_FORGEJO_HYGIENE.md` | `a9a40cf713e6b9fdb53ae91dfebc5eedf108ea84` | 5160 |
 | `docs/RESEARCH_FRONT7_SECURITY_CYCLE1.md` | `9a67aa952ccf6f1774cf299e9a4c713bbd301645` | 7419 |
+| `docs/RESEARCH_FRONT8_APP_DESIGN.md` | `b8741b40a3ba80af1aa61e94deb17cffe193efb5` | 12621 |
 | `docs/RESEARCH_PAIR_CYCLE_ANALYSIS.md` | `9c70c9644169a88db3508e391e3a9f2748dd02fa` | 7534 |
 | `docs/RESEARCH_PHASE0.md` | `b9b6c6daad05afb2f497ae547a8d7fc3ab62b38b` | 25804 |
 | `docs/RESEARCH_PHASE05_COMPLETION.md` | `6aa8ddf211c49fb1967fd98d7f17c952ebb8bc05` | 18439 |
