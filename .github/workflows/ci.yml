@@ -17,7 +17,6 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          # set +e: preserve $rc and write the summary (same pattern as Docs Gate below).
           set +e
           python3 - <<'PY' 2>&1 | tee secret-scan.log
           import re, subprocess, pathlib, sys
@@ -58,8 +57,6 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          # set +e: GitHub runs bash -e, which would abort on a failing pipeline
-          # before the summary below is written. Exit code is preserved via $rc.
           set +e
           python3 tools/check_docs.py 2>&1 | tee docs-gate.log
           rc=${PIPESTATUS[0]}
@@ -68,3 +65,44 @@ jobs:
             cat docs-gate.log
           } >> "$GITHUB_STEP_SUMMARY"
           exit $rc
+
+  rust:
+    name: Rust Checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust-core
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0 (pinned SHA)
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rust-core/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
+      - name: Run tests
+        run: cargo test --all --locked
+      - name: Build release
+        run: cargo build --release --all --locked
+
+  # Android build would go here when android/ module is created
+  # android:
+  #   name: Android Build
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@...
+  #     - uses: actions/setup-java@...
+  #     - uses: android-actions/setup-android@...
+  #     - run: ./gradlew assembleDebug

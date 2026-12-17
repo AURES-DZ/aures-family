@@ -1,0 +1,33 @@
+[package]
+name = "aures-dns-core"
+version = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+repository = { workspace = true }
+description = "AURES DNS Core - Filtering engine with Trie/Hash matching, cache, and rules"
+
+[dependencies]
+tokio = { workspace = true, features = ["full"] }
+tracing = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+bytes = { workspace = true }
+hickory-proto = { workspace = true }
+hickory-resolver = { workspace = true }
+rustls = { workspace = true }
+webpki-roots = { workspace = true }
+parking_lot = { workspace = true }
+dashmap = { workspace = true }
+bloom = { workspace = true }
+ahash = { workspace = true }
+smallvec = { workspace = true }
+async-trait = { workspace = true }
+uuid = { workspace = true, features = ["v4", "serde"] }
+chrono = { workspace = true, features = ["serde"] }
+anyhow = { workspace = true }
+fastrand = { workspace = true }
+
+[dev-dependencies]
+tokio-test = "0.4"
+proptest = "1.4"

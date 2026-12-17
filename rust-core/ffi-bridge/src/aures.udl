@@ -1,0 +1,67 @@
+namespace aures;
+
+interface DnsEngine {
+    constructor(config: DnsEngineConfig);
+    processQuery(query: bytes, tenantId: string): bytes;
+    getStats(): EngineStats;
+    getHealth(): EngineHealth;
+    clearCache(): void;
+    cleanCache(): int;
+    getUptime(): long;
+}
+
+interface PolicyRegistry {
+    setTenantPolicy(snapshot: bytes): void;
+    removeTenantPolicy(tenantId: string): boolean;
+    getTenantIds(): list<string>;
+    getPolicyCount(): int;
+}
+
+dictionary DnsEngineConfig {
+    cacheSize: int;
+    cacheDefaultTtlSeconds: int;
+    cacheMaxTtlSeconds: int;
+    cacheMinTtlSeconds: int;
+    matcherBloomCapacity: int;
+    matcherBloomFpp: double;
+    maxConcurrentQueries: int;
+    queryTimeoutSeconds: int;
+    enableDnssec: boolean;
+    upstreamServers: list<string>;
+}
+
+dictionary EngineStats {
+    queriesTotal: long;
+    queriesAllowed: long;
+    queriesBlocked: long;
+    queriesLogged: long;
+    queriesRedirected: long;
+    cacheHits: long;
+    cacheMisses: long;
+    cacheHitRate: double;
+    upstreamQueries: long;
+    upstreamErrors: long;
+    avgLatencyMs: double;
+    activeTenants: int;
+    cacheStats: CacheStats;
+}
+
+dictionary CacheStats {
+    entries: int;
+    hits: long;
+    misses: long;
+    evictions: long;
+    expiredRemoved: long;
+    memoryBytes: long;
+    hitRate: double;
+}
+
+dictionary EngineHealth {
+    healthy: boolean;
+    cacheHealthy: boolean;
+    matcherHealthy: boolean;
+    upstreamHealthy: boolean;
+    policyRegistryHealthy: boolean;
+    lastCheck: long;
+    issues: list<string>;
+}
