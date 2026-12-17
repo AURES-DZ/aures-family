@@ -129,7 +129,7 @@ impl RuleSet {
         let _priority = rule.priority;
         let id = rule.id.clone();
 
-        self.rules.insert(id.clone(), rule);
+        self.rules.insert(id, rule);
         self.rebuild_priority_index();
         Ok(())
     }

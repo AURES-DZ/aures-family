@@ -526,7 +526,7 @@ mod tests {
         let cache = DnsCache::new(
             100,
             Duration::from_secs(300),
-            Duration::from_secs(86400),
+            Duration::from_hours(24),
             Duration::from_secs(1),
         );
         let record = create_test_record();
