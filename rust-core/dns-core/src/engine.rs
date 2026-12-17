@@ -1,5 +1,6 @@
 //! DNS Engine - Main entry point for DNS filtering
 
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -459,13 +460,12 @@ mod tests {
     }
 
     fn create_test_record() -> Record {
-        let mut record = Record::new();
-        record.set_name("example.com.".parse().unwrap());
-        record.set_record_type(RecordType::A);
-        record.set_ttl(300);
-        record.set_data(Some(hickory_proto::rr::RData::A(std::net::Ipv4Addr::new(
-            93, 184, 216, 34,
-        ))));
-        record
+        Record::from_rdata(
+            "example.com.".parse().unwrap(),
+            300,
+            hickory_proto::rr::RData::A(hickory_proto::rr::rdata::A(std::net::Ipv4Addr::new(
+                93, 184, 216, 34,
+            ))),
+        )
     }
 }

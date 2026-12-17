@@ -88,7 +88,8 @@ impl LocalRule {
 
     /// Check if rule matches a domain (exact or subdomain)
     pub fn matches(&self, domain: &str) -> bool {
-        let domain = domain.to_lowercase().trim_end_matches('.');
+        let domain_lower = domain.to_lowercase();
+        let domain = domain_lower.trim_end_matches('.');
         let rule_domain = &self.domain;
 
         domain == rule_domain || domain.ends_with(&format!(".{}", rule_domain))

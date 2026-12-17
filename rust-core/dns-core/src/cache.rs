@@ -2,6 +2,7 @@
 
 use dashmap::DashMap;
 use parking_lot::RwLock;
+use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -128,7 +129,14 @@ impl DnsCache {
             self.clean_expired();
         }
 
-        let entry = self.entries.get(&domain)?;
+        let entry = match self.entries.get(&domain) {
+            Some(e) => e,
+            None => {
+                self.record_miss();
+                return None;
+            }
+        };
+
         if entry.is_expired() {
             drop(entry);
             self.remove(&domain);
@@ -315,12 +323,11 @@ mod tests {
     use std::time::Duration;
 
     fn create_test_record() -> Record {
-        let mut record = Record::new();
-        record.set_name("example.com.".parse().unwrap());
-        record.set_record_type(RecordType::A);
-        record.set_ttl(300);
-        record.set_data(Some(RData::A(Ipv4Addr::new(93, 184, 216, 34))));
-        record
+        Record::from_rdata(
+            "example.com.".parse().unwrap(),
+            300,
+            RData::A(hickory_proto::rr::rdata::A(Ipv4Addr::new(93, 184, 216, 34))),
+        )
     }
 
     #[test]
@@ -463,11 +470,19 @@ mod tests {
             )
             .unwrap();
 
-        cache.get("stats.com", RecordType::A); // hit
-        cache.get("stats.com", RecordType::A); // hit
-        cache.get("missing.com", RecordType::A); // miss
+        // Debug: check what get returns
+        let r1 = cache.get("stats.com", RecordType::A);
+        eprintln!("First get: {:?}", r1.is_some());
+        let r2 = cache.get("stats.com", RecordType::A);
+        eprintln!("Second get: {:?}", r2.is_some());
+        let r3 = cache.get("missing.com", RecordType::A);
+        eprintln!("Third get: {:?}", r3.is_some());
 
         let stats = cache.stats();
+        eprintln!(
+            "Stats before assert: hits={}, misses={}",
+            stats.hits, stats.misses
+        );
         assert_eq!(stats.hits, 2);
         assert_eq!(stats.misses, 1);
         assert!((stats.hit_rate - 2.0 / 3.0).abs() < 0.01);

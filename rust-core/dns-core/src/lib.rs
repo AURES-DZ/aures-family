@@ -22,7 +22,7 @@ pub use engine::{DnsEngine, EngineConfig, EngineHealth, EngineStats};
 pub use error::{DnsError, Result};
 pub use matcher::{DomainMatcher, MatchResult, MatchType, RuleAction};
 pub use policy::{FilterPolicy, PolicySnapshot, TenantPolicy};
-pub use rules::{LocalRule, RuleAction, RulePriority, RuleSet};
+pub use rules::{LocalRule, RulePriority, RuleSet};
 
 use std::sync::Arc;
 

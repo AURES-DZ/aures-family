@@ -1,8 +1,9 @@
 //! Domain matching using reverse Trie + Hash + optional Bloom filter
 
 use ahash::AHasher;
-use bloom::{ASMS, BloomFilter};
+use bloom::{BloomFilter, ASMS};
 use parking_lot::RwLock;
+use serde::{Deserialize, Serialize};
 use smallvec::SmallVec;
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hash, Hasher};
@@ -262,7 +263,8 @@ impl DomainMatcher {
         self.exact_map.write().clear();
         if let Some(bloom) = &self.bloom {
             // Recreate bloom filter
-            *bloom.write() = BloomFilter::with_rate(self.bloom_fpp as f32, self.bloom_capacity as u32);
+            *bloom.write() =
+                BloomFilter::with_rate(self.bloom_fpp as f32, self.bloom_capacity as u32);
         }
     }
 
