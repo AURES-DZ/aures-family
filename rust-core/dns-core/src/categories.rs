@@ -32,60 +32,64 @@ pub enum Category {
 
 impl Category {
     /// All categories as a slice
-    pub const ALL: [Category; 16] = [
-        Category::Adult,
-        Category::ChildSafety,
-        Category::Malware,
-        Category::Phishing,
-        Category::Scam,
-        Category::Ads,
-        Category::Trackers,
-        Category::Social,
-        Category::Streaming,
-        Category::Gaming,
-        Category::Gambling,
-        Category::ProxyVpn,
-        Category::EncryptedDns,
-        Category::SafeSearch,
-        Category::Educational,
-        Category::Custom,
+    pub const ALL: [Self; 16] = [
+        Self::Adult,
+        Self::ChildSafety,
+        Self::Malware,
+        Self::Phishing,
+        Self::Scam,
+        Self::Ads,
+        Self::Trackers,
+        Self::Social,
+        Self::Streaming,
+        Self::Gaming,
+        Self::Gambling,
+        Self::ProxyVpn,
+        Self::EncryptedDns,
+        Self::SafeSearch,
+        Self::Educational,
+        Self::Custom,
     ];
 
     /// Get the bit value
-    pub fn bit(self) -> u16 {
+    #[must_use]
+    pub const fn bit(self) -> u16 {
         self as u16
     }
 
     /// Get the index (0-15)
-    pub fn index(self) -> usize {
+    #[must_use]
+    pub const fn index(self) -> usize {
         (self as u16).trailing_zeros() as usize
     }
 
     /// Get the display name
+    #[must_use]
     pub fn name(self) -> &'static str {
         CATEGORY_NAMES[self.index()]
     }
 
     /// Parse from string (case-insensitive)
+    #[must_use]
     pub fn from_str(s: &str) -> Option<Self> {
         let s = s.to_lowercase().replace([' ', '&', '-'], "");
         match s.as_str() {
-            "adult" => Some(Category::Adult),
-            "childsafety" | "child" => Some(Category::ChildSafety),
-            "malware" => Some(Category::Malware),
-            "phishing" => Some(Category::Phishing),
-            "scam" => Some(Category::Scam),
-            "ads" | "advertising" => Some(Category::Ads),
-            "trackers" | "tracking" => Some(Category::Trackers),
-            "social" => Some(Category::Social),
-            "streaming" => Some(Category::Streaming),
-            "gaming" => Some(Category::Gaming),
-            "gambling" => Some(Category::Gambling),
-            "proxyvpn" | "proxy" | "vpn" => Some(Category::ProxyVpn),
-            "encrypteddns" | "encrypted" | "doh" | "dot" | "doq" => Some(Category::EncryptedDns),
-            "safesearch" => Some(Category::SafeSearch),
-            "educational" | "education" => Some(Category::Educational),
-            "custom" => Some(Category::Custom),
+            "adult" => Some(Self::Adult),
+            "childsafety" | "child" => Some(Self::ChildSafety),
+            "malware" => Some(Self::Malware),
+            "phishing" => Some(Self::Phishing),
+            "scam" => Some(Self::Scam),
+            "ads" | "advertising" => Some(Self::Ads),
+            "trackers" | "tracking" => Some(Self::Trackers),
+            "social" => Some(Self::Social),
+            "streaming" => Some(Self::Streaming),
+            "gaming" => Some(Self::Gaming),
+            "gambling" => Some(Self::Gambling),
+            "proxyvpn" | "proxy" | "vpn" => Some(Self::ProxyVpn),
+            "encrypteddns" | "encrypted" | "doh" | "dot" | "doq" => Some(Self::EncryptedDns),
+            "safesearch" => Some(Self::SafeSearch),
+            "educational" | "education" => Some(Self::Educational),
+            "custom" => Some(Self::Custom),
             _ => None,
         }
     }
@@ -95,7 +99,7 @@ impl FromStr for Category {
     type Err = ();
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        Category::from_str(s).ok_or(())
+        Self::from_str(s).ok_or(())
     }
 }
 
@@ -133,15 +137,18 @@ impl CategorySet {
     pub const EMPTY: Self = Self(0);
     pub const ALL: Self = Self(0xFFFF);
 
-    pub fn new() -> Self {
+    #[must_use]
+    pub const fn new() -> Self {
         Self::EMPTY
     }
 
-    pub fn from_bits(bits: u16) -> Self {
+    #[must_use]
+    pub const fn from_bits(bits: u16) -> Self {
         Self(bits)
     }
 
-    pub fn bits(self) -> u16 {
+    #[must_use]
+    pub const fn bits(self) -> u16 {
         self.0
     }
 
@@ -153,41 +160,48 @@ impl CategorySet {
         self.0 &= !category.bit();
     }
 
+    #[must_use]
     pub fn contains(self, category: Category) -> bool {
         (self.0 & category.bit()) != 0
     }
 
-    pub fn is_empty(self) -> bool {
+    #[must_use]
+    pub const fn is_empty(self) -> bool {
         self.0 == 0
     }
 
-    pub fn union(self, other: Self) -> Self {
+    #[must_use]
+    pub const fn union(self, other: Self) -> Self {
         Self(self.0 | other.0)
     }
 
-    pub fn intersection(self, other: Self) -> Self {
+    #[must_use]
+    pub const fn intersection(self, other: Self) -> Self {
         Self(self.0 & other.0)
     }
 
-    pub fn difference(self, other: Self) -> Self {
+    #[must_use]
+    pub const fn difference(self, other: Self) -> Self {
         Self(self.0 & !other.0)
     }
 
-    pub fn iter(self) -> CategoryIter {
+    #[must_use]
+    pub const fn iter(self) -> CategoryIter {
         CategoryIter {
             bits: self.0,
             index: 0,
         }
     }
 
-    pub fn count(self) -> u32 {
+    #[must_use]
+    pub const fn count(self) -> u32 {
         self.0.count_ones()
     }
 }
 
 impl fmt::Display for CategorySet {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let names: Vec<&str> = self.iter().map(|c| c.name()).collect();
+        let names: Vec<&str> = self.iter().map(Category::name).collect();
         write!(f, "[{}]", names.join(", "))
     }
 }
@@ -210,7 +224,7 @@ impl FromIterator<Category> for CategorySet {
     }
 }
 
-/// Iterator over categories in a CategorySet
+/// Iterator over categories in a `CategorySet`
 pub struct CategoryIter {
     bits: u16,
     index: usize,

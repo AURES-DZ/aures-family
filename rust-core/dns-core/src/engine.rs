@@ -35,7 +35,7 @@ impl Default for EngineConfig {
         Self {
             cache_size: 10_000,
             cache_default_ttl: Duration::from_secs(300),
-            cache_max_ttl: Duration::from_secs(86400), // 24 hours
+            cache_max_ttl: Duration::from_hours(24), // 24 hours
             cache_min_ttl: Duration::from_secs(1),
             matcher_bloom_capacity: 100_000,
             matcher_bloom_fpp: 0.01,
@@ -91,6 +91,7 @@ pub struct DnsEngine {
 
 impl DnsEngine {
     /// Create a new DNS engine with default configuration
+    #[must_use]
     pub fn new(config: EngineConfig) -> Self {
         let cache = Arc::new(DnsCache::new(
             config.cache_size,
@@ -128,6 +129,7 @@ impl DnsEngine {
     }
 
     /// Create a new DNS engine with default config
+    #[must_use]
     pub fn new_default() -> Self {
         Self::new(EngineConfig::default())
     }
@@ -140,9 +142,10 @@ impl DnsEngine {
         self.increment_queries_total().await;
 
         // Get tenant policy
-        let policy = self.policy_registry.get_policy(tenant_id).ok_or_else(|| {
-            DnsError::not_found(format!("Tenant policy not found: {}", tenant_id))
-        })?;
+        let policy = self
+            .policy_registry
+            .get_policy(tenant_id)
+            .ok_or_else(|| DnsError::not_found(format!("Tenant policy not found: {tenant_id}")))?;
 
         // Extract question
         let question = query
@@ -272,6 +275,7 @@ impl DnsEngine {
     }
 
     /// Remove a tenant policy
+    #[must_use]
     pub fn remove_tenant_policy(&self, tenant_id: &str) -> bool {
         self.policy_registry.remove_policy(tenant_id)
     }
@@ -285,6 +289,7 @@ impl DnsEngine {
     }
 
     /// Get engine health
+    #[must_use]
     pub fn health(&self) -> EngineHealth {
         let mut health = self.health.read().clone();
         health.last_check = chrono::Utc::now();
@@ -312,26 +317,31 @@ impl DnsEngine {
     }
 
     /// Clean expired cache entries
+    #[must_use]
     pub fn clean_cache(&self) -> usize {
         self.cache.clean_expired()
     }
 
     /// Get cache reference
+    #[must_use]
     pub fn cache(&self) -> Arc<DnsCache> {
         self.cache.clone()
     }
 
     /// Get global matcher reference
+    #[must_use]
     pub fn global_matcher(&self) -> Arc<DomainMatcher> {
         self.global_matcher.clone()
     }
 
     /// Get policy registry reference
+    #[must_use]
     pub fn policy_registry(&self) -> Arc<PolicyRegistry> {
         self.policy_registry.clone()
     }
 
     /// Get uptime
+    #[must_use]
     pub fn uptime(&self) -> Duration {
         self.start_time.elapsed()
     }
@@ -381,7 +391,8 @@ impl DnsEngine {
         let mut stats = self.stats.write().await;
         let total = stats.queries_total as f64;
         if total > 0.0 {
-            stats.avg_latency_ms = (stats.avg_latency_ms * (total - 1.0) + latency_ms) / total;
+            stats.avg_latency_ms =
+                f64::mul_add(stats.avg_latency_ms, total - 1.0, latency_ms) / total;
         } else {
             stats.avg_latency_ms = latency_ms;
         }

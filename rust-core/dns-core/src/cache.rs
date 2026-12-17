@@ -22,6 +22,7 @@ pub struct CacheEntry {
 }
 
 impl CacheEntry {
+    #[must_use]
     pub fn new(
         records: Vec<Record>,
         ttl: Duration,
@@ -37,21 +38,27 @@ impl CacheEntry {
         }
     }
 
+    #[must_use]
     pub fn is_expired(&self) -> bool {
         self.inserted_at.elapsed() >= self.ttl
     }
 
+    #[must_use]
     pub fn remaining_ttl(&self) -> Duration {
         let elapsed = self.inserted_at.elapsed();
         if elapsed >= self.ttl {
             Duration::ZERO
         } else {
-            self.ttl - elapsed
+            self.ttl.checked_sub(elapsed).unwrap()
         }
     }
 
+    #[must_use]
     pub fn record_types(&self) -> Vec<RecordType> {
-        self.records.iter().map(|r| r.record_type()).collect()
+        self.records
+            .iter()
+            .map(hickory_proto::rr::Record::record_type)
+            .collect()
     }
 }
 
@@ -95,7 +102,7 @@ impl Default for DnsCache {
         Self::new(
             10_000,
             Duration::from_secs(300),
-            Duration::from_secs(86400),
+            Duration::from_hours(24),
             Duration::from_secs(1),
         )
     }
@@ -103,6 +110,7 @@ impl Default for DnsCache {
 
 impl DnsCache {
     /// Create a new DNS cache
+    #[must_use]
     pub fn new(
         max_entries: usize,
         default_ttl: Duration,
@@ -121,6 +129,7 @@ impl DnsCache {
     }
 
     /// Get a cached entry
+    #[must_use]
     pub fn get(&self, domain: &str, record_type: RecordType) -> Option<Vec<Record>> {
         let domain = domain.to_lowercase();
 
@@ -129,12 +138,11 @@ impl DnsCache {
             self.clean_expired();
         }
 
-        let entry = match self.entries.get(&domain) {
-            Some(e) => e,
-            None => {
-                self.record_miss();
-                return None;
-            }
+        let entry = if let Some(e) = self.entries.get(&domain) {
+            e
+        } else {
+            self.record_miss();
+            return None;
         };
 
         if entry.is_expired() {
@@ -186,6 +194,7 @@ impl DnsCache {
     }
 
     /// Remove a specific entry
+    #[must_use]
     pub fn remove(&self, domain: &str) -> bool {
         let domain = domain.to_lowercase();
         let removed = self.entries.remove(&domain).is_some();
@@ -203,6 +212,7 @@ impl DnsCache {
     }
 
     /// Clean expired entries
+    #[must_use]
     pub fn clean_expired(&self) -> usize {
         let mut removed = 0;
         let mut to_remove = Vec::new();
@@ -228,6 +238,7 @@ impl DnsCache {
     }
 
     /// Get cache statistics
+    #[must_use]
     pub fn stats(&self) -> CacheStats {
         let mut stats = self.stats.read().clone();
         stats.entries = self.entries.len();
@@ -237,11 +248,13 @@ impl DnsCache {
     }
 
     /// Get entry count
+    #[must_use]
     pub fn len(&self) -> usize {
         self.entries.len()
     }
 
     /// Check if cache is empty
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
     }
@@ -299,17 +312,20 @@ impl DnsCache {
     }
 
     /// Get default TTL
-    pub fn default_ttl(&self) -> Duration {
+    #[must_use]
+    pub const fn default_ttl(&self) -> Duration {
         self.default_ttl
     }
 
     /// Get max TTL
-    pub fn max_ttl(&self) -> Duration {
+    #[must_use]
+    pub const fn max_ttl(&self) -> Duration {
         self.max_ttl
     }
 
     /// Get min TTL
-    pub fn min_ttl(&self) -> Duration {
+    #[must_use]
+    pub const fn min_ttl(&self) -> Duration {
         self.min_ttl
     }
 }

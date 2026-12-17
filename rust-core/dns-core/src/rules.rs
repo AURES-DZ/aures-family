@@ -33,6 +33,7 @@ pub struct LocalRule {
 
 impl LocalRule {
     /// Create a new allow rule
+    #[must_use]
     pub fn allow(id: String, domain: String, categories: CategorySet) -> Self {
         let now = chrono::Utc::now();
         Self {
@@ -49,6 +50,7 @@ impl LocalRule {
     }
 
     /// Create a new deny rule
+    #[must_use]
     pub fn deny(id: String, domain: String, categories: CategorySet) -> Self {
         let now = chrono::Utc::now();
         Self {
@@ -65,6 +67,7 @@ impl LocalRule {
     }
 
     /// Create a new log-only rule
+    #[must_use]
     pub fn log(id: String, domain: String, categories: CategorySet) -> Self {
         let now = chrono::Utc::now();
         Self {
@@ -81,15 +84,17 @@ impl LocalRule {
     }
 
     /// Check if rule matches a domain (exact or subdomain)
+    #[must_use]
     pub fn matches(&self, domain: &str) -> bool {
         let domain_lower = domain.to_lowercase();
         let domain = domain_lower.trim_end_matches('.');
         let rule_domain = &self.domain;
 
-        domain == rule_domain || domain.ends_with(&format!(".{}", rule_domain))
+        domain == rule_domain || domain.ends_with(&format!(".{rule_domain}"))
     }
 
     /// Get the effective action for a domain
+    #[must_use]
     pub fn effective_action(&self, domain: &str) -> Option<RuleAction> {
         if self.enabled && self.matches(domain) {
             Some(self.action)
@@ -107,6 +112,7 @@ pub struct RuleSet {
 }
 
 impl RuleSet {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
@@ -144,6 +150,7 @@ impl RuleSet {
     }
 
     /// Get a rule by ID
+    #[must_use]
     pub fn get_rule(&self, id: &str) -> Option<&LocalRule> {
         self.rules.get(id)
     }
@@ -156,7 +163,7 @@ impl RuleSet {
     /// Update a rule
     pub fn update_rule(&mut self, id: &str, mut rule: LocalRule) -> Result<()> {
         if !self.rules.contains_key(id) {
-            return Err(DnsError::not_found(format!("Rule '{}' not found", id)));
+            return Err(DnsError::not_found(format!("Rule '{id}' not found")));
         }
         rule.id = id.to_string();
         rule.updated_at = chrono::Utc::now();
@@ -177,6 +184,7 @@ impl RuleSet {
     }
 
     /// Resolve action for a domain (highest priority matching rule wins)
+    #[must_use]
     pub fn resolve(&self, domain: &str) -> Option<(RuleAction, &LocalRule)> {
         for rule_id in &self.by_priority {
             if let Some(rule) = self.rules.get(rule_id) {
@@ -189,6 +197,7 @@ impl RuleSet {
     }
 
     /// Get all rules sorted by priority (highest first)
+    #[must_use]
     pub fn rules_by_priority(&self) -> Vec<&LocalRule> {
         self.by_priority
             .iter()
@@ -197,16 +206,19 @@ impl RuleSet {
     }
 
     /// Get all enabled rules
+    #[must_use]
     pub fn enabled_rules(&self) -> Vec<&LocalRule> {
         self.rules.values().filter(|r| r.enabled).collect()
     }
 
     /// Get rule count
+    #[must_use]
     pub fn len(&self) -> usize {
         self.rules.len()
     }
 
     /// Check if empty
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.rules.is_empty()
     }
@@ -229,6 +241,7 @@ impl RuleSet {
     }
 
     /// Export rules for serialization
+    #[must_use]
     pub fn export(&self) -> Vec<LocalRule> {
         self.rules.values().cloned().collect()
     }

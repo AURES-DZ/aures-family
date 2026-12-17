@@ -111,6 +111,7 @@ impl TenantPolicy {
     }
 
     /// Check if a domain is allowed
+    #[must_use]
     pub fn check_domain(&self, domain: &str) -> crate::matcher::MatchResult {
         // First check custom rules
         if let Some((action, rule)) = self.filter_policy.custom_rules.resolve(domain) {
@@ -141,16 +142,19 @@ impl TenantPolicy {
     }
 
     /// Get the policy version
-    pub fn version(&self) -> u64 {
+    #[must_use]
+    pub const fn version(&self) -> u64 {
         self.filter_policy.version
     }
 
     /// Get the policy epoch
-    pub fn epoch(&self) -> u64 {
+    #[must_use]
+    pub const fn epoch(&self) -> u64 {
         self.filter_policy.epoch
     }
 
     /// Get tenant ID
+    #[must_use]
     pub fn tenant_id(&self) -> &str {
         &self.filter_policy.tenant_id
     }
@@ -204,6 +208,7 @@ pub struct PolicyRegistry {
 }
 
 impl PolicyRegistry {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
@@ -214,26 +219,31 @@ impl PolicyRegistry {
     }
 
     /// Get a tenant policy
+    #[must_use]
     pub fn get_policy(&self, tenant_id: &str) -> Option<Arc<TenantPolicy>> {
         self.policies.get(tenant_id).map(|v| v.clone())
     }
 
     /// Remove a tenant policy
+    #[must_use]
     pub fn remove_policy(&self, tenant_id: &str) -> bool {
         self.policies.remove(tenant_id).is_some()
     }
 
     /// Get all tenant IDs
+    #[must_use]
     pub fn tenant_ids(&self) -> Vec<String> {
         self.policies.iter().map(|e| e.key().clone()).collect()
     }
 
     /// Get policy count
+    #[must_use]
     pub fn len(&self) -> usize {
         self.policies.len()
     }
 
     /// Check if empty
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.policies.is_empty()
     }

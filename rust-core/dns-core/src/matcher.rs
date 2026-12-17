@@ -46,7 +46,7 @@ pub enum RuleAction {
 /// A node in the reverse domain Trie
 #[derive(Debug, Default)]
 struct TrieNode {
-    children: HashMap<String, TrieNode, BuildHasherDefault<AHasher>>,
+    children: HashMap<String, Self, BuildHasherDefault<AHasher>>,
     categories: CategorySet,
     rule_ids: SmallVec<[String; 4]>,
     is_terminal: bool,
@@ -73,6 +73,7 @@ impl Default for DomainMatcher {
 
 impl DomainMatcher {
     /// Create a new domain matcher
+    #[must_use]
     pub fn new() -> Self {
         Self {
             trie: Arc::new(RwLock::new(TrieNode::default())),
@@ -84,6 +85,7 @@ impl DomainMatcher {
     }
 
     /// Create a new domain matcher with Bloom filter
+    #[must_use]
     pub fn with_bloom(capacity: usize, fpp: f64) -> Self {
         let bloom = BloomFilter::with_rate(fpp as f32, capacity as u32);
         Self {
@@ -180,6 +182,7 @@ impl DomainMatcher {
     }
 
     /// Match a domain against the rules
+    #[must_use]
     pub fn match_domain(&self, domain: &str) -> MatchResult {
         let domain = Self::normalize_domain(domain);
         if domain.is_empty() {
@@ -249,6 +252,7 @@ impl DomainMatcher {
     }
 
     /// Get statistics
+    #[must_use]
     pub fn stats(&self) -> MatcherStats {
         let trie = self.trie.read();
         let map = self.exact_map.read();
@@ -290,7 +294,8 @@ impl std::fmt::Debug for DomainMatcher {
 }
 
 impl MatchResult {
-    pub fn none() -> Self {
+    #[must_use]
+    pub const fn none() -> Self {
         Self {
             matched: false,
             match_type: MatchType::None,
@@ -300,7 +305,8 @@ impl MatchResult {
         }
     }
 
-    pub fn deny(categories: CategorySet, rule_id: Option<String>) -> Self {
+    #[must_use]
+    pub const fn deny(categories: CategorySet, rule_id: Option<String>) -> Self {
         Self {
             matched: true,
             match_type: MatchType::Exact,
@@ -310,7 +316,8 @@ impl MatchResult {
         }
     }
 
-    pub fn allow(categories: CategorySet, rule_id: Option<String>) -> Self {
+    #[must_use]
+    pub const fn allow(categories: CategorySet, rule_id: Option<String>) -> Self {
         Self {
             matched: true,
             match_type: MatchType::Exact,
