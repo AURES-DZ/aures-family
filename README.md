@@ -2,8 +2,8 @@
 
 **FAMILY SHIELD · SELF-HOSTED DIGITAL SAFETY PLATFORM**
 
-[![CI](https://github.com/mecheri-abdellatif-dz/aures-family-dev/actions/workflows/ci.yml/badge.svg)](https://github.com/mecheri-abdellatif-dz/aures-family-dev/actions/workflows/ci.yml)
-[![Release v0.5.0](https://img.shields.io/github/v/release/mecheri-abdellatif-dz/aures-family-dev)](https://github.com/mecheri-abdellatif-dz/aures-family-dev/releases/tag/v0.5.0)
+[![CI](https://github.com/AURES-DZ/aures-family/actions/workflows/ci.yml/badge.svg)](https://github.com/AURES-DZ/aures-family/actions/workflows/ci.yml)
+[![Release v0.5.0](https://img.shields.io/github/v/release/AURES-DZ/aures-family)](https://github.com/AURES-DZ/aures-family/releases/tag/v0.5.0)
 [![License](https://img.shields.io/badge/status-research--closed-blue)]()
 [![Docs Gate](https://img.shields.io/badge/docs--gate-PASSED-brightgreen)]()
 
@@ -15,14 +15,14 @@
 الإنترنت، مع بقاء ملكية القرار والبيانات لدى أصحابها.
 
 > **الحالة بصدق:** حزمة بحث وتصميم Phase 0.5 مغلقة بحثيًا وموثقة في إصدار
-> [`v0.5.0`](https://github.com/mecheri-abdellatif-dz/aures-family-dev/releases/tag/v0.5.0)؛
+> [`v0.5.0`](https://github.com/AURES-DZ/aures-family/releases/tag/v0.5.0)؛
 > قرار التنفيذ وانتقائيات Phase 0.5 بيد المستخدم وحده، وبنود قانونية موسومة
 > بانتظار أجوبة محامٍ. لا منتج منشورًا بعد، ولا ثنائيات في هذا المستودع.
 
 | المؤشر | القيمة |
 |---|---|
-| بوابة الوثائق (CI) | ‏[Docs Gate — ناجحة](https://github.com/mecheri-abdellatif-dz/aures-family-dev/actions/runs/49654930243) |
-| الإصدار الموثق الحالي | ‏[`v0.5.0`](https://github.com/mecheri-abdellatif-dz/aures-family-dev/releases/tag/v0.5.0) |
+| بوابة الوثائق (CI) | ‏[Docs Gate — ناجحة](https://github.com/AURES-DZ/aures-family/actions) |
+| الإصدار الموثق الحالي | ‏[`v0.5.0`](https://github.com/AURES-DZ/aures-family/releases/tag/v0.5.0) |
 | بنود النطاق المسجلة | 108 بنود في [`docs/BACKLOG.md`](docs/BACKLOG.md) |
 | باكورة الأبحاث | Phase 0/0.5 مغلقة بحثيًا؛ `Blueprint` من 16 مواصفة (انظر خريطة الوثائق) |
 
