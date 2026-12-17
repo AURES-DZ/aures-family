@@ -23,9 +23,37 @@ aures-family/
 │   ├── hub-server/            #    Family Hub: مزامنة وتدقيق ونسخ احتياطي وتعافٍ
 │   ├── intelligence/          #    Family Intelligence: مسودات سياسات محلية فقط
 │   └── ffi-bridge/            #    حدّ JNI/UniFFI الوحيد نحو Android
+│       ├── src/               #    كود Rust للـ FFI bridge
+│       │   ├── lib.rs         #    نقطة دخول crate
+│       │   ├── ffi.udl        #    تعريفات UniFFI IDL
+│       │   ├── dns_resolver.rs #    wrapper حول hickory-resolver
+│       │   └── error.rs       #    أنواع خطأ موحدة للـ FFI
+│       ├── Cargo.toml         #    dependencies: hickory-resolver, hickory-proto, uniffi, tokio
+│       └── build.rs           #    uniffi-build scaffolding
 ├── android/                   # 2) تطبيق Android
 │   ├── guardian/              #    Family Guardian (تطبيق الوالد)
+│   │   ├── src/main/
+│   │   │   ├── java/
+│   │   │   │   └── dz/aures/family/guardian/
+│   │   │   │       ├── ffi/           #    Kotlin bindings المولدة من UniFFI
+│   │   │   │       └── ...            #    باقي كود التطبيق
+│   │   │   ├── jniLibs/
+│   │   │   │   ├── arm64-v8a/
+│   │   │   │   │   └── libaures_ffi.so
+│   │   │   │   ├── armeabi-v7a/
+│   │   │   │   │   └── libaures_ffi.so
+│   │   │   │   └── x86_64/
+│   │   │   │       └── libaures_ffi.so
+│   │   │   └── AndroidManifest.xml
+│   │   └── build.gradle.kts
 │   └── child-agent/           #    Family Child Agent (جهاز الطفل/العضو + VpnService)
+│       ├── src/main/
+│       │   ├── java/
+│       │   │   └── dz/aures/family/childagent/
+│       │   │       ├── ffi/           #    Kotlin bindings المولدة (مشتركة)
+│       │   │       └── ...            #    كود VpnService والحماية المحلية
+│       │   ├── jniLibs/               #    نفس المكتبات المشتركة
+│       │   └── build.gradle.kts
 ├── web-institutional/         # 3) الويب المؤسسي
 │   └── dashboard/             #    Institution Shield: مدارس/تكوين/أجهزة وبوابة مشرفين
 ├── docs/                      # 4) الوثائق (البوابة البحثية الحالية)
@@ -89,6 +117,417 @@ aures-family/
   التكرار، وسلطة الكتابة واحدة لكل نطاق عبر Authority Lease (المعمارية)؛
   بطاقة الطفل تعرض صاحب السلطة ونطاق أي مفوّض ومدته. فصل Personal عن
   Organization-Owned عند حدّ الحساب/الجهاز لا داخل منطق الحماية.
+
+### Android Build مع UniFFI — مواصفات البناء
+
+**المعيار:** UniFFI 0.32+ كمعيار الربط Rust↔Kotlin/Android (قرار [ARCHITECTURE.md](ARCHITECTURE.md) قسم "Rust-Android Bridge").
+
+**هيكل FFI Bridge (`rust-core/ffi-bridge/`):**
+- `src/ffi.udl` — تعريفات واجهة UniFFI (IDL)
+- `src/lib.rs` — نقطة دخول crate مع `uniffi::include_scaffolding!`
+- `src/dns_resolver.rs` — wrapper حول `hickory-resolver` للعمليات المكشوفة
+- `src/error.rs` — أنواع خطأ موحدة (`AuresError`, `DnsError`, `ConfigError`)
+- `Cargo.toml` — dependencies: `hickory-resolver`, `hickory-proto`, `uniffi`, `tokio`, `thiserror`
+- `build.rs` — `uniffi_build::generate_scaffolding!`
+
+**cargo-ndk Targets:**
+- `arm64-v8a` (الأولوية القصوى — أجهزة 64-bit الحديثة)
+- `armeabi-v7a` (دعم أجهزة 32-bit قديمة)
+- `x86_64` (محاكيات، أجهزة x86 نادرة)
+
+**AAR Packaging Workflow:**
+1. `uniffi-bindgen generate src/ffi.udl --language kotlin --out-dir ../../android/guardian/src/main/java`
+2. `cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 build --release`
+3. نسخ المكتبات:
+   - `target/aarch64-linux-android/release/libaures_ffi.so` → `android/guardian/src/main/jniLibs/arm64-v8a/`
+   - `target/armv7-linux-androideabi/release/libaures_ffi.so` → `android/guardian/src/main/jniLibs/armeabi-v7a/`
+   - `target/x86_64-linux-android/release/libaures_ffi.so` → `android/guardian/src/main/jniLibs/x86_64/`
+4. في `android/guardian/build.gradle.kts`:
+   ```kotlin
+   android {
+       sourceSets {
+           main {
+               jniLibs.srcDirs += ["src/main/jniLibs"]
+           }
+       }
+   }
+   dependencies {
+       implementation(files("src/main/jniLibs"))
+       // Kotlin bindings المولدة تُجمع تلقائيًا من src/main/java
+   }
+   ```
+5. `./gradlew :guardian:assembleRelease` ينتج AAR يحتوي الـ .so والـ bindings
+
+**Gradle Integration Steps (مشترك Guardian + Child Agent):**
+- `android/guardian/settings.gradle.kts` و `android/child-agent/settings.gradle.kts` يشيران إلى نفس `rust-core/ffi-bridge` عبر `includeBuild` أو نسخ الـ AAR محليًا
+- Kotlin bindings المولدة توضع في `src/main/java/dz/aures/family/ffi/` (package موحد)
+- كلا التطبيقين يستخدمان نفس `libaures_ffi.so` — لا تكرار
+
+**Feature Flags لـ hickory-dns في `ffi-bridge/Cargo.toml`:**
+```toml
+[dependencies]
+hickory-resolver = { version = "0.26", features = ["tls-aws-lc-rs", "https-aws-lc-rs", "quic-aws-lc-rs", "h3-aws-lc-rs", "dnssec"] }
+hickory-proto = { version = "0.26", features = ["tls-aws-lc-rs", "https-aws-lc-rs", "quic-aws-lc-rs", "h3-aws-lc-rs"] }
+tokio = { version = "1", features = ["full"] }
+uniffi = "0.32"
+thiserror = "2"
+```
+
+---
+
+### Android Encrypted Database (SQLCipher for Room) — مواصفات التنفيذ
+
+**القرار:** **تبنّى** (Research Cycle 3) — يتطابق مع `ARCHITECTURE.md:49` ("SQLite WAL مشفر، مفاتيح في Android Keystore").
+
+**Dependency Version مختبرة (موصى بها):**
+```kotlin
+// build.gradle.kts (Guardian + Child Agent)
+dependencies {
+    // Room with SQLCipher
+    val room_version = "2.8.4"  // أو أحدث مستقر
+    val sqlcipher_version = "4.6.0"  // SQLCipher 4.x for Android
+    
+    implementation("androidx.room:room-runtime:$room_version")
+    implementation("androidx.room:room-ktx:$room_version")
+    implementation("androidx.sqlite:sqlite-framework:2.4.0") // أو 2.5.x
+    
+    // SQLCipher for Android (Zetetic)
+    implementation("net.zetetic:android-database-sqlcipher:$sqlcipher_version")
+    // أو عبر Maven Central: "net.sqlcipher:sqlcipher-android:4.6.0"
+    
+    kapt("androidx.room:room-compiler:$room_version")
+}
+```
+
+**Room Database Class مع SupportFactory مخصص:**
+```kotlin
+// data/local/AuresDatabase.kt
+@Database(entities = [PolicyEntity::class, AuditLogEntity::class, BlocklistEntity::class], 
+          version = 1, exportSchema = false)
+abstract class AuresDatabase : RoomDatabase() {
+    abstract fun policyDao(): PolicyDao
+    abstract fun auditDao(): AuditLogDao
+    abstract fun blocklistDao(): BlocklistDao
+
+    companion object {
+        @Volatile private var INSTANCE: AuresDatabase? = null
+
+        fun getInstance(context: Context): AuresDatabase {
+            return INSTANCE ?: synchronized(this) {
+                val instance = Room.databaseBuilder(
+                    context.applicationContext,
+                    AuresDatabase::class.java,
+                    "aures.db"
+                )
+                    .setFactory(SQLCipherSupportFactory(context)) // Custom factory
+                    .fallbackToDestructiveMigration() // للإصدار الأول؛ استبدل بـ migrations لاحقاً
+                    .build()
+                INSTANCE = instance
+                instance
+            }
+        }
+    }
+}
+
+// Custom SupportFactory للـ encryption
+class SQLCipherSupportFactory(private val context: Context) : SupportSQLiteOpenHelper.Factory {
+    override fun create(configuration: SupportSQLiteOpenHelper.Configuration): SupportSQLiteOpenHelper {
+        return SQLCipherOpenHelper(configuration, context)
+    }
+}
+
+class SQLCipherOpenHelper(
+    config: SupportSQLiteOpenHelper.Configuration,
+    private val context: Context
+) : SupportSQLiteOpenHelper(config) {
+    override fun onCreate(db: SupportSQLiteDatabase) {
+        // No-op: Room handles schema creation
+    }
+
+    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // No-op: handled by Room migrations
+    }
+
+    override fun getWritableDatabase(): SupportSQLiteDatabase {
+        val passphrase = getOrCreateEncryptionKey()
+        return SQLiteDatabase.openOrCreateDatabase(
+            File(configuration.context.databasePath(configuration.name).path),
+            passphrase,
+            null,
+            SQLiteDatabase.openDatabase(),
+            SQLCipherDatabaseHook()
+        ).let { SupportSQLiteDatabase(it) }
+    }
+
+    override fun getReadableDatabase(): SupportSQLiteDatabase = getWritableDatabase()
+
+    private fun getOrCreateEncryptionKey(): ByteArray {
+        // Generate/retrieve from Android Keystore
+        val keyAlias = "aures_db_encryption_key"
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        
+        if (!keyStore.containsAlias(keyAlias)) {
+            val keyGen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+            val keySpec = KeyGenParameterSpec.Builder(keyAlias, 
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .setUserAuthenticationRequired(false) // أو true مع BiometricPrompt
+                .build()
+            keyGen.init(keySpec)
+            keyGen.generateKey()
+        }
+        
+        val secretKey = keyStore.getKey(keyAlias, null) as SecretKey
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey)
+        
+        // Derive 32-byte key for SQLCipher from AES key
+        return secretKey.encoded.copyOfRange(0, 32)
+    }
+}
+```
+
+**Migration Strategy للقاعدة المشفرة:**
+```kotlin
+// Room migrations مع SQLCipher
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        // ALTER TABLE مع encryption تلقائي
+        database.execSQL("ALTER TABLE policies ADD COLUMN new_field TEXT DEFAULT ''")
+        // Room + SQLCipher يتعامل مع التشفير شفافاً
+    }
+}
+
+Room.databaseBuilder(context, AuresDatabase::class.java, "aures.db")
+    .setFactory(SQLCipherSupportFactory(context))
+    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+    .build()
+```
+
+**Performance Testing Checklist:**
+| الاختبار | المعيار المستهدف | أداة |
+|----------|------------------|------|
+| First unlock (cold start) | **< 500ms** | `adb shell am start -W` + Room trace |
+| Read latency (single row) | **< 10ms overhead** vs plain SQLite | Custom benchmark |
+| Write latency (insert) | **< 10ms overhead** | Custom benchmark |
+| Concurrent reads (10 threads) | No deadlocks, < 50ms p95 | Kotlin coroutines test |
+| Concurrent writes (5 threads) | No corruption, < 100ms p95 | Stress test |
+| Migration time (10k rows) | < 2s | Migration test |
+| DB size overhead | < 15% vs plain | `ls -la databases/` |
+
+**ملاحظات ترخيص:** SQLCipher متاح بنسختين — Community (GPLv3) و Commercial. للاستخدام التجاري في AURES، راجع licensing مع Zetetic. البديل المفتوح: `SQLCipher for Android` عبر Maven Central (net.zetetic أو net.sqlcipher).
+
+---
+
+### Future: Compose Multiplatform (Phase 4+) — مسار مشاركة UI
+
+**القرار:** **تبنّى** (Research Cycle 3) كمسار مستقبلي — **لا تغيير في D1** (Android Kotlin/Compose أولاً، قرار معتمد). التفعيل عند الحاجة لـ Desktop (Phase 4 Institutional) أو iOS.
+
+**KMP Project Structure مقترح:**
+```text
+aures-family/
+├── android/                 # موجود — Guardian + Child Agent
+├── rust-core/               # موجود
+├── shared/                  # جديد — KMP shared module
+│   ├── src/
+│   │   ├── commonMain/      # كود مشترك 100% (data models، repositories، use cases)
+│   │   │   ├── model/       # Policy، Device، AuditLog، Blocklist entities
+│   │   │   ├── repository/  # PolicyRepository، AuditRepository، BlocklistRepository
+│   │   │   ├── usecase/     # ApplyPolicy، SyncSnapshot، RequestUnblock
+│   │   │   └── di/          # Koin/Hilt modules المشتركة
+│   │   ├── androidMain/     # Android-specific implementations
+│   │   │   ├── db/          # Room + SQLCipher actual implementation
+│   │   │   ├── vpn/         # VpnService integration
+│   │   │   ├── keystore/    # Android Keystore wrapper
+│   │   │   └── platform/    # Platform-specific DI، notifications
+│   │   ├── desktopMain/     # Desktop (JVM) implementations
+│   │   │   ├── db/          # SQLite (plain أو SQLCipher JVM)
+│   │   │   ├── tray/        # System tray integration
+│   │   │   ├── notifications/ # Desktop notifications
+│   │   │   └── platform/
+│   │   ├── iosMain/         # iOS implementations
+│   │   │   ├── db/          # SQLite.swift أو GRDB
+│   │   │   ├── network/     # NetworkExtension (NEVPNManager)
+│   │   │   ├── keychain/    # iOS Keychain wrapper
+│   │   │   └── platform/
+│   │   └── jsMain/          # Web (Experimental) — لاحقاً
+│   ├── composeApp/          # Compose Multiplatform UI
+│   │   ├── src/
+│   │   │   ├── commonMain/  # Shared UI components
+│   │   │   │   ├── ui/
+│   │   │   │   │   ├── guardian/
+│   │   │   │   │   │   ├── HomeScreen.kt
+│   │   │   │   │   │   ├── ProtectionScreen.kt
+│   │   │   │   │   │   ├── DeviceListScreen.kt
+│   │   │   │   │   │   ├── PolicyEditorScreen.kt
+│   │   │   │   │   │   └── SettingsScreen.kt
+│   │   │   │   │   ├── child/
+│   │   │   │   │   │   ├── StatusScreen.kt
+│   │   │   │   │   │   ├── RequestUnblockScreen.kt
+│   │   │   │   │   │   └── SettingsScreen.kt
+│   │   │   │   │   ├── common/
+│   │   │   │   │   │   ├── Theme.kt (Material 3 tokens)
+│   │   │   │   │   │   ├── Components.kt (Buttons، Cards، Dialogs)
+│   │   │   │   │   │   ├── Navigation.kt
+│   │   │   │   │   │   └── Accessibility.kt
+│   │   │   │   │   └── institution/
+│   │   │   │   │       ├── DashboardScreen.kt
+│   │   │   │   │       ├── TenantManagementScreen.kt
+│   │   │   │   │       └── DeviceFleetScreen.kt
+│   │   │   ├── desktopMain/ # Desktop-specific UI (windowing، menus)
+│   │   │   ├── iosMain/     # iOS-specific UI (SwiftUI embed points)
+│   │   │   └── androidMain/ # Android-specific UI (VpnService UI، widgets)
+│   └── build.gradle.kts
+```
+
+**Platform-Specific Components:**
+| المكون | Android | Desktop (JVM) | iOS |
+|----------|---------|---------------|-----|
+| **VPN/Network** | VpnService (Kotlin) | TUN/TAP via JNI أو native | NetworkExtension (Swift) |
+| **Database** | Room + SQLCipher | SQLite/JDBC + SQLCipher | GRDB / SQLite.swift |
+| **Keystore/Keys** | Android Keystore | Platform keystore / file | iOS Keychain |
+| **Notifications** | FCM / Local | System tray + libnotify | APNs / Local |
+| **UI Entry Point** | Activity/Compose | JFrame / Compose for Desktop | SwiftUI + Compose embed |
+| **App Distribution** | Play Store / APK | GitHub Releases / .dmg/.msi | App Store / TestFlight |
+
+**Shared UI Components Mapping (مستهدف > 60% code sharing):**
+| الشاشة | Guardian Android | Guardian Desktop | Child Android | Institution Web |
+|--------|------------------|------------------|---------------|-----------------|
+| Home / Dashboard | ✅ Shared | ✅ Shared | — | ✅ Shared (institution variant) |
+| Protection (DNS/Categories) | ✅ Shared | ✅ Shared | ✅ Read-only | ✅ Shared |
+| Device List / Fleet | ✅ Shared | ✅ Shared | — | ✅ Shared |
+| Policy Editor | ✅ Shared | ✅ Shared | — | ✅ Shared |
+| Settings | ✅ Shared | ✅ Shared | ✅ Shared | ✅ Shared |
+| Request Unblock | — | — | ✅ Shared | — |
+| Status / Health | ✅ Shared | ✅ Shared | ✅ Shared | ✅ Shared |
+
+**CI Matrix مطلوب:**
+```yaml
+# .github/workflows/kmp.yml (مستقبلي)
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps: [... assembleDebug, testDebugUnitTest]
+  
+  desktop:
+    runs-on: ubuntu-latest
+    steps: [... jvmTest, composeDesktopBuild]
+  
+  ios:
+    runs-on: macos-latest
+    steps: [... xcodebuild, iosSimulatorTest]
+  
+  # web (experimental, لاحقاً)
+  # web:
+  #   runs-on: ubuntu-latest
+  #   steps: [... wasmJsTest]
+```
+
+**Migration Path من Android-only الحالي:**
+1. **Phase 4 (Institutional Desktop):** إنشاء `shared/` module، نقل data layer + use cases، بناء Desktop app مع Compose for Desktop
+2. **Phase 5+ (iOS):** إضافة `iosMain` targets، NetworkExtension integration، App Store deployment
+3. **Android app الحالي:** يبقى كما هو — `android/guardian` و `android/child-agent` يستمران، مع انتقال تدريجي لـ `shared/` module
+
+**مخاطر موثقة:**
+- Web target تجريبي — لا يُعتمد للإنتاج
+- iOS يتطلب Xcode toolchain، signing، App Store review — استثمار كبير
+- Desktop bundle size أكبر من native (~50-100MB vs ~10-20MB)
+- فريق AURES يركز على Android أولاً — CMP يُفعّل فقط عند حاجة مؤسسية/سطح مكتب حقيقية
+
+---
+
+### MQTT 5 Sync Layer — مصفوفة تكامل العملاء المتعددين (حزمة 7، دورة 4)
+
+**القرار:** **تبنّى** (Research Cycle 4) — استراتيجية متعددة العملاء حسب المكون، تتطابق مع `ARCHITECTURE.md:46` ("MQTT 5 over TLS (QoS 1 + Idempotency) + Signed Snapshots + ACK").
+
+**مصفوفة اختيار العميل:**
+
+| المكون | العميل المعتمد | الإصدار | Cargo Features | Target Platform | السبب |
+|---------|----------------|---------|----------------|-----------------|-------|
+| **Android App (Phase 2)** | `rumqttc` | 0.24+ | `v5`, `rustls`, `tokio` | Android NDK (arm64-v8a, armeabi-v7a, x86_64) | ناضج، يعمل على Android، cross-compile سهل، أمثلة وفيرة |
+| **Server/Hub (Phase 2/4)** | `mqtt-glide` | 0.3+ | `tokio`, `flume` sink | Linux x86_64/ARM64 | enqueue-before-ack يضمن signed snapshots reliability، أداء أعلى (101k msg/s) |
+| **Router/Gateway Embedded (Phase 6)** | `rusty_rtos_mqtt` | 0.2+ | `std` (للاختبار)، `no_std` للإنتاج | ARM Cortex-M (thumbv7em-none-eabihf) | no_std، zero alloc، complete QoS state machine، verified ضد coreMQTT |
+| **Testing/Integration** | `paho-mqtt` | 0.11+ | `tokio`, `ssl` | جميع المنصات | ناضج، MQTT 5 كامل، للمقارنة والتحقق |
+
+**Dependency Versions (Cargo.toml لكل مكون):**
+
+```toml
+# Android App (rust-core/ffi-bridge/ أو android-specific crate)
+[dependencies]
+rumqttc = { version = "0.24", features = ["v5", "rustls", "tokio"] }
+tokio = { version = "1", features = ["full"] }
+rustls = "0.23"
+
+# Server/Hub (rust-core/hub-server/)
+[dependencies]
+mqtt-glide = { version = "0.3", features = ["tokio", "flume"] }
+tokio = { version = "1", features = ["full"] }
+flume = "0.11"
+
+# Embedded Router (Phase 6 - embedded-dns/)
+[dependencies]
+rusty_rtos_mqtt = { version = "0.2", default-features = false }
+# للإنتاج: default-features = false (no_std)
+# للاختبار: features = ["std"]
+```
+
+**Build Targets لكل مكون:**
+- **Android:** `cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 build --release`
+- **Server:** `cargo build --release --target x86_64-unknown-linux-gnu` (و ARM64)
+- **Embedded:** `cargo build --release --target thumbv7em-none-eabihf` (ESP32-C3/STM32H7) أو `thumbv6m-none-eabi` (RP2040)
+
+**Shared Types Crate: `aures-mqtt-types`**
+```text
+rust-core/
+├── mqtt-types/                 # جديد — crate مشترك للأنواع
+│   ├── src/
+│   │   ├── lib.rs
+│   │   ├── snapshot.rs         # SignedSnapshot (CBOR + Ed25519)
+│   │   ├── policy.rs           # PolicyUpdate (delta + full)
+│   │   ├── device.rs           # DeviceStatus (online/offline/health)
+│   │   ├── idempotency.rs      # MessageId (ULID) + timestamp + signature
+│   │   └── ack.rs              # ApplicationAck (double-ack flow)
+│   ├── Cargo.toml              # deps: serde, cbor4ii, ed25519-dalek, ulid
+│   └── build.rs
+```
+
+**Topic Hierarchy (مطابق لـ ARCHITECTURE.md Protocol Spec):**
+```
+aures/{tenant}/{device}/{direction}/{type}
+
+أمثلة:
+- aures/family-123/device-abc/up/snapshot       # Child Agent → Hub
+- aures/family-123/device-abc/down/policy       # Hub → Child Agent  
+- aures/family-123/device-abc/up/ack            # Application ACK
+- aures/school-456/class-7/device-xyz/down/command # Institutional
+```
+
+**QoS & Idempotency Policy:**
+- **QoS 1 mandatory** لجميع الرسائل الحرجة (snapshots, policy updates, acks, commands)
+- **Idempotency:** كل رسالة تحمل:
+  - `message_id`: ULID (26 char، monotonic، globally unique)
+  - `timestamp`: Unix millis (لـ replay protection، تباين ±5s مسموح)
+  - `signature`: Ed25519 على (message_id + payload + timestamp)
+- **Double-ACK للحرج:** Publisher ينتظر PUBACK (MQTT layer)، ثم ينتظر ApplicationAck من المستلم (application layer)
+
+**Session & Keep-Alive:**
+- `clean_start=false` (session persistence)
+- `session_expiry_interval=7 days` (604800 seconds)
+- `keep_alive=30 seconds`
+- `ping_interval=15 seconds`
+- `Last Will`: topic `aures/{tenant}/{device}/up/status`، payload `{"status":"offline"}`, QoS 1, retain=true
+
+**Acceptance Tests (6):**
+1. **Unit Build:** `cargo build --all-targets` ينجح لجميع الثلاثة targets مع features المحددة
+2. **Android Integration:** `rumqttc` Android client يتصل بـ local Mosquitto MQTT 5 broker، ينشر/يستقبل QoS 1 مع signed snapshot
+3. **Server Throughput:** `mqtt-glide` server handle يستقبل 10k msg/sec QoS 1 مع enqueue-before-ack verification
+4. **Embedded Compile:** `rusty_rtos_mqtt` ي compile لـ `thumbv7em-none-eabihf` مع `no_std`
+5. **Interop:** جميع الثلاثة يتبادلون رسائل MQTT 5 QoS 1 مع نفس broker بنجاح
+6. **TLS:** جميع الثلاثة يتصلون عبر TLS 1.3 مع rustls (أو المقدم المناسب) بنجاح
+
+---
 
 ## 3) Institutional web — لوحات المؤسسات (Web + TypeScript)
 

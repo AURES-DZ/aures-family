@@ -1,0 +1,43 @@
+[package]
+name = "aures-mqtt-benchmark"
+version = "0.1.0"
+edition = "2021"
+description = "MQTT 5 client benchmark suite for AURES-FAMILY: compares rumqttc, mqtt-glide, rusty_rtos_mqtt"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+# Clients under test
+rumqttc = { version = "0.24", features = ["v5", "rustls", "tokio"] }
+mqtt-glide = { version = "0.3", features = ["tokio", "flume"] }
+rusty_rtos_mqtt = { version = "0.2", default-features = false, features = ["std"] }
+paho-mqtt = { version = "0.11", features = ["tokio", "ssl"] }
+
+# Benchmark infrastructure
+tokio = { version = "1", features = ["full", "macros", "rt-multi-thread", "time", "sync"] }
+flume = "0.11"
+bytes = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+clap = { version = "4", features = ["derive"] }
+anyhow = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+ulid = "1"
+cbor4ii = { version = "0.3", features = ["alloc", "serde"] }
+ed25519-dalek = "2"
+rand = "0.8"
+sha2 = "0.10"
+hex = "0.4"
+
+# Metrics collection
+metrics = "0.22"
+metrics-exporter-prometheus = "0.13"
+metrics-util = "0.1"
+
+[dev-dependencies]
+tempfile = "3"
+mosquitto = { version = "0.1", optional = true }
+
+[[bench]]
+name = "mqtt_benchmark"
+harness = false
