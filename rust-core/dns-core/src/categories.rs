@@ -5,7 +5,6 @@
 //! Streaming, Gaming, Gambling, Proxy&VPN, Encrypted DNS, Safe Search, Educational, Custom
 
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
 use std::fmt;
 use std::str::FromStr;
 
@@ -84,7 +83,7 @@ impl Category {
             "gambling" => Some(Category::Gambling),
             "proxyvpn" | "proxy" | "vpn" => Some(Category::ProxyVpn),
             "encrypteddns" | "encrypted" | "doh" | "dot" | "doq" => Some(Category::EncryptedDns),
-            "safesearch" | "safesearch" => Some(Category::SafeSearch),
+            "safesearch" => Some(Category::SafeSearch),
             "educational" | "education" => Some(Category::Educational),
             "custom" => Some(Category::Custom),
             _ => None,

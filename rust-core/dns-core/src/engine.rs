@@ -1,11 +1,9 @@
 //! DNS Engine - Main entry point for DNS filtering
 
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use dashmap::DashMap;
 use hickory_proto::op::{Message, MessageType, OpCode, ResponseCode};
 use hickory_proto::rr::{Record, RecordType};
 use parking_lot::RwLock;
@@ -13,10 +11,9 @@ use tokio::sync::RwLock as AsyncRwLock;
 use tracing::{debug, info, warn};
 
 use crate::cache::{CacheStats, DnsCache};
-use crate::categories::CategorySet;
 use crate::error::{DnsError, Result};
-use crate::matcher::{DomainMatcher, MatchResult, MatchType, RuleAction};
-use crate::policy::{FilterPolicy, PolicyRegistry, PolicySnapshot, TenantPolicy};
+use crate::matcher::{DomainMatcher, RuleAction};
+use crate::policy::{PolicyRegistry, TenantPolicy};
 
 /// Configuration for the DNS engine
 #[derive(Debug, Clone)]
@@ -198,7 +195,7 @@ impl DnsEngine {
     }
 
     /// Resolve a query upstream (placeholder - would use hickory-resolver in production)
-    async fn resolve_upstream(&self, domain: &str, record_type: RecordType) -> Result<Message> {
+    async fn resolve_upstream(&self, domain: &str, _record_type: RecordType) -> Result<Message> {
         self.increment_upstream_queries().await;
 
         // This is a placeholder - in production, use hickory-resolver

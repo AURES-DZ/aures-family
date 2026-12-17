@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use crate::categories::{Category, CategorySet};
-use crate::error::{DnsError, Result};
+use crate::error::Result;
 use crate::matcher::DomainMatcher;
 use crate::rules::RuleSet;
 

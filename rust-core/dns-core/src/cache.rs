@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crate::categories::CategorySet;
-use crate::error::{DnsError, Result};
+use crate::error::Result;
 use hickory_proto::rr::{Record, RecordType};
 
 /// A cached DNS entry

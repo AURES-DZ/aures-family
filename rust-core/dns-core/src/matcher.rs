@@ -6,10 +6,10 @@ use parking_lot::RwLock;
 use serde::{Deserialize, Serialize};
 use smallvec::SmallVec;
 use std::collections::HashMap;
-use std::hash::{BuildHasherDefault, Hash, Hasher};
+use std::hash::BuildHasherDefault;
 use std::sync::Arc;
 
-use crate::categories::{Category, CategorySet};
+use crate::categories::CategorySet;
 use crate::error::{DnsError, Result};
 
 /// Type of match result

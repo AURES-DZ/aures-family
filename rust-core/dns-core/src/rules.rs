@@ -2,9 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::sync::Arc;
 
-use crate::categories::{Category, CategorySet};
+use crate::categories::CategorySet;
 use crate::error::{DnsError, Result};
 use crate::RuleAction;
 
