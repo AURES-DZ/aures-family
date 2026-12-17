@@ -252,7 +252,7 @@ impl PolicyRegistry {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::categories::{Category, CategorySet};
+    use crate::categories::Category;
 
     #[test]
     fn test_filter_policy_default() {

@@ -135,7 +135,7 @@ impl DnsCache {
 
         // Clean expired entries periodically (1% chance on get)
         if fastrand::u8(0..100) == 0 {
-            self.clean_expired();
+            let _ = self.clean_expired();
         }
 
         let entry = if let Some(e) = self.entries.get(&domain) {
@@ -147,7 +147,7 @@ impl DnsCache {
 
         if entry.is_expired() {
             drop(entry);
-            self.remove(&domain);
+            let _ = self.remove(&domain);
             self.record_miss();
             return None;
         }
@@ -351,7 +351,7 @@ mod tests {
         let cache = DnsCache::new(
             100,
             Duration::from_secs(300),
-            Duration::from_secs(86400),
+            Duration::from_hours(24),
             Duration::from_secs(1),
         );
         let record = create_test_record();
@@ -374,7 +374,7 @@ mod tests {
         let cache = DnsCache::new(
             100,
             Duration::from_secs(300),
-            Duration::from_secs(86400),
+            Duration::from_hours(24),
             Duration::from_secs(1),
         );
 
@@ -387,7 +387,7 @@ mod tests {
         let cache = DnsCache::new(
             100,
             Duration::from_millis(10),
-            Duration::from_secs(86400),
+            Duration::from_hours(24),
             Duration::from_millis(1),
         );
         let record = create_test_record();
@@ -414,7 +414,7 @@ mod tests {
         let cache = DnsCache::new(
             2,
             Duration::from_secs(300),
-            Duration::from_secs(86400),
+            Duration::from_hours(24),
             Duration::from_secs(1),
         );
 
@@ -444,7 +444,7 @@ mod tests {
             .unwrap();
 
         // Access a.com to make it recent
-        cache.get("a.com", RecordType::A);
+        let _ = cache.get("a.com", RecordType::A);
 
         // Insert c.com - should evict b.com (LRU)
         cache
@@ -469,7 +469,7 @@ mod tests {
         let cache = DnsCache::new(
             100,
             Duration::from_secs(300),
-            Duration::from_secs(86400),
+            Duration::from_hours(24),
             Duration::from_secs(1),
         );
         let record = create_test_record();
@@ -478,7 +478,7 @@ mod tests {
             .insert(
                 "stats.com".to_string(),
                 CacheEntry::new(
-                    vec![record.clone()],
+                    vec![record],
                     Duration::from_secs(300),
                     CategorySet::EMPTY,
                     true,

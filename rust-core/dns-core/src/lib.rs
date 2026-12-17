@@ -8,6 +8,28 @@
 //! - TTL-respecting cache
 //! - Engine health checks
 
+#![allow(
+    clippy::cargo_common_metadata,
+    clippy::multiple_crate_versions,
+    clippy::missing_panics_doc,
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::needless_pass_by_value,
+    clippy::should_implement_trait,
+    clippy::struct_excessive_bools,
+    clippy::unused_self,
+    clippy::trivially_copy_pass_by_ref,
+    clippy::match_same_arms,
+    clippy::missing_errors_doc,
+    clippy::missing_fields_in_debug,
+    clippy::no_effect_underscore_binding,
+    clippy::or_fun_call,
+    let_underscore_drop,
+    clippy::significant_drop_tightening,
+    clippy::manual_let_else,
+    clippy::unnecessary_wraps
+)]
+
 pub mod cache;
 pub mod categories;
 pub mod engine;

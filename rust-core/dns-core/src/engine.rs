@@ -404,7 +404,7 @@ mod tests {
     use super::*;
     use crate::categories::{Category, CategorySet};
     use crate::policy::{DomainLists, FilterPolicy, PolicyCompiler};
-    use hickory_proto::op::Message;
+
     use hickory_proto::rr::RecordType;
 
     #[tokio::test]

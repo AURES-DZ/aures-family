@@ -65,7 +65,7 @@ impl Category {
 
     /// Get the display name
     #[must_use]
-    pub fn name(self) -> &'static str {
+    pub const fn name(self) -> &'static str {
         CATEGORY_NAMES[self.index()]
     }
 
@@ -152,16 +152,16 @@ impl CategorySet {
         self.0
     }
 
-    pub fn insert(&mut self, category: Category) {
+    pub const fn insert(&mut self, category: Category) {
         self.0 |= category.bit();
     }
 
-    pub fn remove(&mut self, category: Category) {
+    pub const fn remove(&mut self, category: Category) {
         self.0 &= !category.bit();
     }
 
     #[must_use]
-    pub fn contains(self, category: Category) -> bool {
+    pub const fn contains(self, category: Category) -> bool {
         (self.0 & category.bit()) != 0
     }
 
