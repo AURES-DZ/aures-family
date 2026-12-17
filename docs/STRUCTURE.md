@@ -529,6 +529,213 @@ aures/{tenant}/{device}/{direction}/{type}
 
 ---
 
+### حزمة 10: `aures-mqtt-types` Shared Types Crate Implementation
+**الموقع:** `rust-core/mqtt-types/`
+**الحالة:** معتمدة (Cycle 5) — جاهزة للتنفيذ
+
+#### الهيكل المقترح:
+```text
+rust-core/
+├── mqtt-types/
+│   ├── src/
+│   │   ├── lib.rs              # re-exports + feature flags
+│   │   ├── snapshot.rs         # SignedSnapshot (CBOR deterministic + Ed25519)
+│   │   ├── policy.rs           # PolicyUpdate (delta + full)
+│   │   ├── device.rs           # DeviceStatus (online/offline/health + metrics)
+│   │   ├── idempotency.rs      # MessageId (ULID) + timestamp + signature
+│   │   ├── ack.rs              # ApplicationAck (double-ack flow)
+│   │   └── error.rs            # MqttError (التسلسل + النقل + البروتوكول)
+│   ├── Cargo.toml              # deps: serde, cbor4ii, ed25519-dalek, ulid, thiserror
+│   └── build.rs                # CBOR test vectors generation
+```
+
+#### المواصفات التقنية:
+- **Feature flags:** `std` (default)، `no_std` (embedded، alloc optional)
+- **Dependencies:** `serde` (derive)، `cbor4ii` (deterministic encoding)، `ed25519-dalek` (verify/sign)، `ulid` (monotonic IDs)، `thiserror` (error types)
+- **6 Types defined:**
+  1. `SignedSnapshot` — CBOR payload + Ed25519 signature + epoch
+  2. `PolicyUpdate` — delta/full policy with version + tenant scope
+  3. `DeviceStatus` — online/offline/health + latency/battery/cpu metrics
+  4. `MessageId` — ULID (26-char) + timestamp (unix millis) + Ed25519 signature
+  5. `ApplicationAck` — message_id + recipient + status + optional error
+  6. `MqttError` — Serialize/Transport/Protocol/Idempotency/Auth variants
+
+#### معايير القبول (6):
+1. **Build std:** `cargo build --features std` ينجح
+2. **Build no_std:** `cargo build --features no_std --target thumbv7em-none-eabihf` ينجح
+3. **CBOR test vectors:** تحديدي encoding يطابق reference vectors في `build.rs`
+4. **Ed25519 verify:** توقيع صحيح يمر، توقيع مغير يفشل
+5. **ULID monotonicity:** 1000 IDs متتالية monotonic بدون تكرار
+6. **Idempotency window:** نافذة 10k رسالة deduplication يعمل
+
+---
+
+### حزمة 11: Android MQTT Client Wrapper (rumqttc + UniFFI)
+**الموقع:** `rust-core/mqtt-android/`
+**الحالة:** معتمدة (Cycle 5) — جاهزة للتنفيذ
+
+#### الهيكل المقترح:
+```text
+rust-core/
+├── mqtt-android/
+│   ├── src/
+│   │   ├── lib.rs              # UniFFI exports
+│   │   ├── client.rs           # RumqttcClient wrapper
+│   │   ├── session.rs          # Session persistence (SharedPreferences bridge)
+│   │   ├── reconnect.rs        # Auto-reconnect with exponential backoff
+│   │   ├── idempotency.rs      # Auto ULID + timestamp + Ed25519 signing
+│   │   └── ack.rs              # ApplicationAck auto-send on QoS 1 delivery
+│   ├── uniffi/
+│   │   └── mqtt_android.udl    # 5 interfaces: Client, Session, Message, Ack, Config
+│   ├── Cargo.toml              # deps: rumqttc 0.24+, uniffi, aures-mqtt-types, tokio
+│   └── build.rs                # UniFFI codegen
+```
+
+#### UniFFI Interfaces (5):
+1. `MqttClient` — connect/disconnect/publish/subscribe/unsubscribe
+2. `MqttSession` — save/load/restore session state
+3. `MqttMessage` — topic/payload/qos/retain + idempotency fields
+4. `MqttAck` — application ack send/receive
+5. `MqttConfig` — broker/port/tls/client_id/keep_alive/clean_start
+
+#### 7 Wrapper Methods:
+- `connect(config: MqttConfig) -> Result<Session, Error>`
+- `publish(msg: MqttMessage) -> Result<MessageId, Error>`
+- `subscribe(topic: String, qos: u8) -> Result<(), Error>`
+- `set_message_handler(handler: Box<dyn Fn(MqttMessage)>)`
+- `enable_auto_reconnect(backoff: BackoffConfig)`
+- `send_application_ack(ack: MqttAck) -> Result<(), Error>`
+- `get_session_state() -> SessionState`
+
+#### NDK Targets: `arm64-v8a`، `armeabi-v7a`، `x86_64`
+#### معايير القبول (6):
+1. **Build AAR:** `cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 build --release` ينتج `.aar`
+2. **UniFFI bindings:** Kotlin bindings تُولد في `app/src/main/java/.../aures/mqtt/`
+3. **Session persistence:** حفظ/استعادة الجلسة عبر SharedPreferences يعمل
+4. **Auto-reconnect:** انقطاع 30s → إعادة اتصال تلقائية مع backoff
+5. **Idempotency auto:** كل publish يولد ULID + timestamp + signature تلقائيًا
+6. **Double-ACK:** ApplicationAck يُرسل تلقائيًا عند استلام PUBACK
+
+---
+
+### حزمة 12: Server/Hub MQTT Service (mqtt-glide)
+**الموقع:** `rust-core/hub-server/mqtt/`
+**الحالة:** معتمدة (Cycle 5) — جاهزة للتنفيذ
+
+#### الهيكل المقترح:
+```text
+rust-core/
+├── hub-server/
+│   ├── mqtt/
+│   │   ├── src/
+│   │   │   ├── lib.rs              # public API
+│   │   │   ├── broker.rs           # mqtt-glide broker handle
+│   │   │   ├── router.rs           # Multi-tenant topic routing
+│   │   │   ├── dedup.rs            # Deduplication window (10k messages)
+│   │   │   ├── ack_tracker.rs      # ACK tracking + 30s timeout + retransmission
+│   │   │   ├── metrics.rs          # Prometheus metrics
+│   │   │   └── config.rs           # Server config
+│   │   ├── Cargo.toml              # deps: mqtt-glide 0.3+, flume, prometheus, aures-mqtt-types
+│   │   └── tests/
+│   │       └── integration.rs
+```
+
+#### الميزات الأساسية:
+- **Enqueue-before-ack:** `flume` sink قبل PUBACK لضمان عدم فقدان الرسائل
+- **Multi-tenant routing:** `aures/{tenant}/{device}/...` → tenant isolation
+- **Deduplication:** Sliding window 10k رسالة (ULID-based) مع TTL
+- **ACK tracking:** 30s timeout + exponential backoff retransmission (max 3)
+- **Prometheus metrics:** `mqtt_messages_total`، `mqtt_latency_seconds`، `mqtt_dedup_hits`، `mqtt_ack_pending`
+
+#### معايير القبول (6):
+1. **Build:** `cargo build --release` ينجح
+2. **10k msg/s:** معالجة 10,000 رسالة/ثانية QoS 1 مع enqueue-before-ack
+3. **p99 < 50ms:** زمن استجابة p99 أقل من 50ms تحت الحمل
+4. **Dedup accuracy:** 100% deduplication في نافذة 10k مع zero false positives
+5. **ACK retransmission:** رسالة غير مُؤكدة → retransmit عند 10s/20s/30s
+6. **Tenant isolation:** مستأجر A لا يرى رسائل مستأجر B أبداً
+
+---
+
+### حزمة 13: Embedded MQTT Client (rusty_rtos_mqtt)
+**الموقع:** `rust-core/embedded-mqtt/`
+**الحالة:** معتمدة (Cycle 5) — جاهزة للتنفيذ
+
+#### الهيكل المقترح:
+```text
+rust-core/
+├── embedded-mqtt/
+│   ├── src/
+│   │   ├── lib.rs              # no_std exports
+│   │   ├── client.rs           # MqttClient (application-driven I/O)
+│   │   ├── qos.rs              # QoS 1/2 state machine (complete)
+│   │   ├── reconnect.rs        # Exponential backoff + jitter
+│   │   ├── topics.rs           # Static topic definitions (const)
+│   │   ├── will.rs             # Last Will & Testament
+│   │   └── tls.rs              # TLS via esp-mbedtls (optional feature)
+│   ├── Cargo.toml              # deps: rusty_rtos_mqtt 0.2, aures-mqtt-types, esp-mbedtls (feature)
+│   └── examples/
+│       └── esp32c3_client.rs
+```
+
+#### قيود التصميم:
+- `no_std`، `zero alloc`، `forbid(unsafe_code)`
+- Application-driven I/O (لا loop داخلي، المستخدم يدير poll/send/recv)
+- Complete QoS 1/2 state machine (PUBACK/PUBREC/PUBREL/PUBCOMP)
+- Reconnect: exponential backoff (1s, 2s, 4s, 8s, 16s, max 60s) + jitter ±25%
+- Static topics: const topic strings في compile time
+- Last Will: configurable عند البناء
+- TLS: feature-gated `esp-mbedtls` للـ ESP32
+
+#### Target: `thumbv7em-none-eabihf` (ESP32-C3، STM32H7)
+#### معايير القبول (6):
+1. **Compile no_std:** `cargo build --target thumbv7em-none-eabihf --features no_std` ينجح
+2. **Zero alloc:** `cargo +nightly check --target thumbv7em-none-eabihf --features no_std -- -Z emit-stack-sizes` يؤكد zero heap
+3. **QoS 1 state machine:** PUBLISH → PUBACK flow يعمل بجميع edge cases
+4. **QoS 2 state machine:** PUBLISH → PUBREC → PUBREL → PUBCOMP يعمل
+5. **Reconnect backoff:** 5 انقطاعات متتالية → backoff sequence صحيح
+6. **TLS handshake:** ESP32-C3 يتصل بـ broker عبر TLS 1.3 (feature `tls`)
+
+---
+
+### حزمة 14: Benchmark Suite Complete
+**الموقع:** `tools/mqtt_benchmark/`
+**الحالة:** معتمدة (Cycle 5) — جاهزة للتنفيذ (مشروع Cargo موجود)
+
+#### البنية الحالية:
+```text
+tools/mqtt_benchmark/
+├── Cargo.toml                  # deps: rumqttc, mqtt-glide, rusty_rtos_mqtt, clap, serde_json
+├── src/
+│   ├── main.rs                 # CLI: --client --scenario --duration --output
+│   ├── clients.rs              # 3 client implementations
+│   ├── scenarios.rs            # 5 scenarios
+│   └── regression.rs           # Regression gate (>10% throughput / >20% p99 = FAIL)
+```
+
+#### 5 Scenarios:
+1. **Throughput:** max msg/s sustained (QoS 1، 256 byte payload)
+2. **Latency:** p50/p95/p99 latency under load
+3. **Reconnect storm:** 100 clients reconnect simultaneously
+4. **Deduplication stress:** 10k duplicate messages في نافذة واحدة
+5. **TLS overhead:** TLS vs plaintext throughput comparison
+
+#### Regression Gate:
+- **Throughput regression:** >10% drop من baseline = FAIL
+- **Latency regression:** >20% increase في p99 = FAIL
+- **Output:** JSON مع summary + per-scenario metrics
+- **CI Integration:** `cargo run --release -- --json > bench.json && python3 tools/check_bench_regression.py bench.json`
+
+#### معايير القبول (4):
+1. **All clients run:** جميع 3 clients ينفذون جميع 5 scenarios بدون panic
+2. **JSON output:** مخرجات JSON صحيحة مع جميع الحقول المطلوبة
+3. **Regression detection:** baseline معروف → regression gate يفشل عند تجاوز العتبات
+4. **CI integration:** GitHub Action step ينجح وينشر artifact `bench.json`
+
+---
+
+## 3) Institutional web — لوحات المؤسسات (Web + TypeScript)
+
 ## 3) Institutional web — لوحات المؤسسات (Web + TypeScript)
 
 - **المنتجات:** Institution Shield أساسًا (مدارس وتكوين وفصول وأجهزة مشتركة
