@@ -131,7 +131,7 @@ impl DnsEngine {
     }
 
     /// Create a new DNS engine with default config
-    pub fn default() -> Self {
+    pub fn new_default() -> Self {
         Self::new(EngineConfig::default())
     }
 
@@ -401,13 +401,13 @@ mod tests {
 
     #[tokio::test]
     async fn test_engine_creation() {
-        let engine = DnsEngine::default();
+        let engine = DnsEngine::new_default();
         assert!(engine.health().healthy);
     }
 
     #[tokio::test]
     async fn test_engine_stats() {
-        let engine = DnsEngine::default();
+        let engine = DnsEngine::new_default();
         let stats = engine.stats().await;
         assert_eq!(stats.queries_total, 0);
         assert_eq!(stats.active_tenants, 0);
@@ -415,13 +415,14 @@ mod tests {
 
     #[tokio::test]
     async fn test_tenant_policy() {
-        let engine = DnsEngine::default();
+        let engine = DnsEngine::new_default();
 
         // Create a filter policy
-        let mut filter_policy = FilterPolicy::default();
-        filter_policy.tenant_id = "test-tenant".to_string();
-        filter_policy.enabled_categories.insert(Category::Malware);
-        filter_policy.enabled_categories.insert(Category::Phishing);
+        let filter_policy = FilterPolicy {
+            tenant_id: "test-tenant".to_string(),
+            enabled_categories: CategorySet::from_iter([Category::Malware, Category::Phishing]),
+            ..Default::default()
+        };
 
         // Create domain lists
         let mut domain_lists = DomainLists::default();
@@ -442,7 +443,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_cache_integration() {
-        let engine = DnsEngine::default();
+        let engine = DnsEngine::new_default();
 
         // Manually add to cache
         let cache = engine.cache();

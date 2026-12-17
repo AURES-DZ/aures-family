@@ -52,12 +52,14 @@ struct TrieNode {
     is_terminal: bool,
 }
 
+/// Type alias for the exact map to reduce type complexity
+type ExactMap =
+    Arc<RwLock<HashMap<String, (CategorySet, SmallVec<[String; 4]>), BuildHasherDefault<AHasher>>>>;
+
 /// Domain matcher using reverse Trie + Hash + optional Bloom filter
 pub struct DomainMatcher {
     trie: Arc<RwLock<TrieNode>>,
-    exact_map: Arc<
-        RwLock<HashMap<String, (CategorySet, SmallVec<[String; 4]>), BuildHasherDefault<AHasher>>>,
-    >,
+    exact_map: ExactMap,
     bloom: Option<Arc<RwLock<BloomFilter>>>, // For fast negative checks
     bloom_capacity: usize,
     bloom_fpp: f64,

@@ -9,18 +9,13 @@ use crate::error::{DnsError, Result};
 use crate::RuleAction;
 
 /// Priority of a rule (higher = more important)
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Default)]
 pub enum RulePriority {
     Low = 0,
+    #[default]
     Normal = 100,
     High = 200,
     Critical = 300,
-}
-
-impl Default for RulePriority {
-    fn default() -> Self {
-        RulePriority::Normal
-    }
 }
 
 /// A local rule for DNS filtering
@@ -132,7 +127,7 @@ impl RuleSet {
             )));
         }
 
-        let priority = rule.priority;
+        let _priority = rule.priority;
         let id = rule.id.clone();
 
         self.rules.insert(id.clone(), rule);

@@ -7,6 +7,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::fmt;
+use std::str::FromStr;
 
 /// Category bitflags for efficient storage and matching
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -88,6 +89,14 @@ impl Category {
             "custom" => Some(Category::Custom),
             _ => None,
         }
+    }
+}
+
+impl FromStr for Category {
+    type Err = ();
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Category::from_str(s).ok_or(())
     }
 }
 
@@ -217,7 +226,7 @@ impl Iterator for CategoryIter {
             self.index += 1;
             if (self.bits & bit) != 0 {
                 // SAFETY: bit is a valid Category value (1<<0 through 1<<15)
-                return Some(unsafe { std::mem::transmute(bit) });
+                return Some(unsafe { std::mem::transmute::<u16, Category>(bit) });
             }
         }
         None
