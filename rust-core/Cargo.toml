@@ -1,0 +1,45 @@
+[workspace]
+resolver = "2"
+members = [
+    "dns-core",
+    # "ffi-bridge",  // Temporarily disabled for Phase 1 MVP
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "ALL-RIGHTS-RESERVED"
+repository = "https://github.com/AURES-DZ/aures-family"
+
+[workspace.dependencies]
+tokio = { version = "1.40", features = ["full"] }
+tracing = "0.1"
+thiserror = "2.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+bytes = "1.5"
+hickory-proto = "0.25"
+parking_lot = "0.12"
+dashmap = "6.1"
+bloom = "0.3"
+ahash = "0.8"
+smallvec = "1.10"
+async-trait = "0.1"
+chrono = { version = "0.4", features = ["serde"] }
+fastrand = "2.0"
+
+[workspace.lints.rust]
+unused_crate_dependencies = "warn"
+unused_imports = "warn"
+dead_code = "warn"
+nonstandard_style = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+cargo = { level = "warn", priority = -1 }
+unwrap_used = "allow"
+expect_used = "allow"
+panic = "allow"
+missing_docs_in_private_items = "allow"
